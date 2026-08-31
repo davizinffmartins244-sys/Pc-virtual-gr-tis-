@@ -1,0 +1,50 @@
+#!/bin/bash
+
+# ==============================================================================
+# SCRIPT DE AUTOMATIZAÇÃO DE PC VIRTUAL (QEMU/KVM)
+# ==============================================================================
+
+set -e
+
+# Configurações da Máquina Virtual
+VM_NAME="minha_vm_linux"
+RAM_MB=4096
+CPU_CORES=4
+DISK_SIZE="30G"
+DISK_IMG="${VM_NAME}.qcow2"
+ISO_URL="https://releases.ubuntu.com/22.04/ubuntu-22.04.3-desktop-amd64.iso"
+ISO_IMG="ubuntu.iso"
+
+echo "[1/4] Atualizando sistema e instalando dependências do QEMU/KVM..."
+sudo apt-get update -y
+sudo apt-get install -y qemu-system-x86 qemu-utils wget
+
+echo "[2/4] Criando o disco rígido virtual de ${DISK_SIZE} (${DISK_IMG})..."
+if [ ! -f "$DISK_IMG" ]; then
+    qemu-img create -f qcow2 "$DISK_IMG" "$DISK_SIZE"
+else
+    echo "Disco virtual já existe. Pulando criação."
+fi
+
+echo "[3/4] Baixando a imagem ISO do sistema operacional..."
+if [ ! -f "$ISO_IMG" ]; then
+    wget -O "$ISO_IMG" "$ISO_URL"
+else
+    echo "Arquivo ISO já existe. Pulando download."
+fi
+
+echo "[4/4] Iniciando a máquina virtual..."
+echo "Siga a instalação gráfica do SO na janela que abrir."
+
+qemu-system-x86_64 \
+    -name "$VM_NAME" \
+    -enable-kvm \
+    -m "$RAM_MB" \
+    -smp "$CPU_CORES" \
+    -hda "$DISK_IMG" \
+    -cdrom "$ISO_IMG" \
+    -boot d \
+    -vga virtio \
+    -usb -device usb-tablet \
+    -net nic,model=virtio -net user
+    
